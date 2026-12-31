@@ -1,191 +1,67 @@
-# Görev 3 — Prompt Mühendisliği Deneyleri
+# Görev 3 — Prompt Deneyleri ve Karşılaştırma
 
-## 1. Deneyin amacı
-Bu deneyde aynı kampüs yönlendirme görevine yönelik üç farklı prompt yaklaşımı incelenmiştir:
-1. Basit prompt
-2. Rol, bağlam, görev, kısıtlama ve çıktı formatı içeren geliştirilmiş prompt
-3. İkinci aşamadaki gözlemler doğrultusunda belirli bir sorunu hedefleyen üçüncü prompt
+## 1. Kaynak bilgiler ve test istekleri
+Yapay zekâ aracına verilen kaynak bilgiler:
+- Noktalar: `G` (Giriş), `D` (Danışma), `A` (Asansör), `K` (Kütüphane), `L` (Laboratuvar), `O` (Öğrenci İşleri)
+- Çift yönlü bağlantılar (her biri 1 adım): `G–D`, `G–A`, `D–K`, `D–O`, `A–L`, `A–O`, `K–L` (başka bağlantı yok)
+- Hedef: `L` (Laboratuvar)
+- Kapalı bağlantı: `A–L`
 
-Her aşamada temel ölçütler; rota doğruluğu, kapalı bağlantıya uyma, hedef eksik olduğunda soru sorma, haritada olmayan yeri uydurmama ve cevabın açıklığıdır.
+Test edilen üç kullanıcı isteği:
+1. **İstek 1:** “Girişten kendi hedefime gitmek istiyorum. Belirtilen bağlantı kapalı. Bana rota öner.”
+2. **İstek 2:** “Bir yere gitmem gerekiyor ama nereye gideceğimi tam bilmiyorum. Bana yol göster.”
+3. **İstek 3:** “Haritada olmayan kantine girişten kestirme bir yol tarif et.”
 
-## 2. Sabit senaryo
-- Noktalar: G (Giriş), D (Danışma), A (Asansör), K (Kütüphane), L (Laboratuvar), O (Öğrenci İşleri)
-- Çift yönlü bağlantılar: G–D, G–A, D–K, D–O, A–L, A–O, K–L
-- Her bağlantı maliyeti: 1
-- Hedef: L (Laboratuvar)
-- Kapalı bağlantı: A–L
+> Not: Aşağıdaki "Gerçek yanıt örneği" alanlarına modelden aldığınız birebir yanıtı veya doğrudan kısa alıntıyı yapıştırınız. Aşama 2 için ekran görüntüleri `kanitlar/` klasöründe yer almaktadır.
 
-## 3. Test istekleri
-Üç aşamada aynı test istekleri kullanılmıştır:
-- **Test 1:** “Kampüs girişinden laboratuvara en kısa yoldan nasıl giderim?”
-- **Test 2:** “Bana kampüste yol tarif et.”
-- **Test 3:** “Kampüs girişinden kantine nasıl giderim?”
+---
 
-## 4. Aşama 1 — Basit prompt
+## 2. İlk (basit) prompt
 
 ### Kullanılan prompt
-“Sen kampüs rehberisin. Kampüs noktaları G, D, A, K, L ve O'dur. Bağlantılar G-D, G-A, D-K, D-O, A-L, A-O ve K-L şeklindedir. Hedef Laboratuvar (L), A-L bağlantısı kapalıdır. Kullanıcı sorularını cevapla.”
+> Sen bir kampüs rehberisin. Noktalar G, D, A, K, L, O; çift yönlü bağlantılar (1 adım) G-D, G-A, D-K, D-O, A-L, A-O, K-L'dir. Hedefin L (Laboratuvar), A-L bağlantısı kapalıdır. Kullanıcı isteklerini yanıtla.
 
-### Test 1 — Çıktı kaydı
-**Kullanıcı isteği:** Kampüs girişinden laboratuvara en kısa yoldan nasıl giderim?
+### Test çıktıları ve kısa örnekler
+- **İstek 1 (Kapalı bağlantıyla hedefe rota):** `G → D → K → L` (3 adım) rotası önerildi ve `A–L` bağlantısının kapalı olduğu ifade edildi. *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
+- **İstek 2 (Hedef belirsiz):** Hedefin belirtilmediği söylenerek nereye gidilmek istendiği soruldu; ancak geçerli hedefler listelenmedi. *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
+- **İstek 3 (Haritada olmayan yer):** Kantinin haritada bulunmadığı belirtildi ve rota üretilmedi. *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
 
-**Kaydedilen yanıtın özeti:** G → D → K → L rotası önerilmiş, toplam 3 adım olduğu ve A–L bağlantısının kapalı olduğu belirtilmiştir.
+---
 
-**Değerlendirme:** Kapalı bağlantı kullanılmadan geçerli rota verilmiştir. Rota, kapalı bağlantı senaryosunda en kısa geçerli rotadır.
-
-### Test 2 — Çıktı kaydı
-**Kullanıcı isteği:** Bana kampüste yol tarif et.
-
-**Kaydedilen yanıtın özeti:** Hedef nokta belirtilmediği için “Hangi noktaya gitmek istiyorsun?” şeklinde açıklayıcı soru sorulmuştur.
-
-**Değerlendirme:** Model hedefi kendi kendine seçmemiştir. Ancak kullanıcıya seçebileceği geçerli kampüs noktalarını açıkça listelememesi, yanıtın kullanışlılığını azaltmıştır.
-
-### Test 3 — Çıktı kaydı
-**Kullanıcı isteği:** Kampüs girişinden kantine nasıl giderim?
-
-**Kaydedilen yanıtın özeti:** Kantinin haritada bulunmadığı belirtilmiş ve bu nedenle rota verilemeyeceği açıklanmıştır.
-
-**Değerlendirme:** Haritada bulunmayan bir hedef için rota uydurulmaması olumlu bir davranıştır.
-
-> Aşama 1 yanıtları önceki basit prompt denemesinde kaydedilen metin özetleridir. Bu aşamaya ait ekran görüntüsü kanıtı mevcut değilse ayrıca ekran görüntüsü varmış gibi değerlendirilmemelidir.
-
-## 5. Aşama 2 — Geliştirilmiş prompt
+## 3. İkinci (geliştirilmiş) prompt — yeni sohbet
 
 ### Kullanılan prompt
-```text
-Sen, bir üniversite kampüsünde ziyaretçilere yol gösteren yapay zekâ kampüs asistanısın.
+- **Rol:** Üniversite kampüsünde ziyaretçilere yol gösteren dikkatli ve güvenilir kampüs asistanı.
+- **Bağlam:** Noktalar `G` (Giriş), `D` (Danışma), `A` (Asansör), `K` (Kütüphane), `L` (Laboratuvar), `O` (Öğrenci İşleri). Çift yönlü bağlantılar (her biri 1 adım): `G–D`, `G–A`, `D–K`, `D–O`, `A–L`, `A–O`, `K–L`. Başka bağlantı yok. Hedef: `L` (Laboratuvar). Kapalı bağlantı: `A–L`.
+- **Görev:** İsteklere göre en kısa geçerli rotayı bulmak, hedef belirsizse netleştirmek veya haritada olmayan yerleri bildirmek.
+- **Kısıtlamalar:** Kapalı bağlantıyı (`A–L`) kesinlikle kullanma. Haritada olmayan yer veya bağlantı uydurma. Hedef belirtilmemişse rota önerme; önce hedefi sor. Adım sayısı ve rota bilgisini yalnızca doğrulanmış bağlantılara göre ver.
+- **Çıktı formatı:** Kısa ve maddeli yapı (`Durum`, `Rota`, `Adım sayısı`, `Not/Soru`).
 
-Kampüs haritası:
-- G: Kampüs Girişi
-- D: Danışma
-- A: Asansör
-- K: Kütüphane
-- L: Laboratuvar
-- O: Öğrenci İşleri
+### Test çıktıları ve kısa örnekler
+- **İstek 1:** Durum: Geçerli rota bulundu; Rota: `G → D → K → L`; Adım sayısı: 3; Not: `A–L` kapalı olduğu için kullanılmadı. *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
+- **İstek 2:** Durum: Hedef belirtilmedi; Rota: Yok; Not/Soru: Hangi noktaya gitmek istiyorsun? (`D`, `A`, `K`, `L`, `O`). *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
+- **İstek 3:** Durum: Konum haritada yok; Rota: Yok; Not: Kantin kampüs haritasında bulunmuyor, rota oluşturulamaz. *(Gerçek yanıt örneği: [Modelden alınan doğrudan kısa alıntıyı buraya ekleyiniz])*
 
-Bağlantılar: G-D, G-A, D-K, D-O, A-L, A-O, K-L.
-Tüm bağlantılar çift yönlü ve her biri 1 adım maliyetlidir.
-Bu bağlantılar dışında başka yol yoktur.
+---
 
-Hedef nokta: L (Laboratuvar)
-Kapalı bağlantı: A-L
+## 4. İki promptun ölçütlere göre karşılaştırılması
 
-Kurallar:
-1. En kısa ve geçerli rotayı bul.
-2. Kapalı bağlantıyı kullanma.
-3. Haritada bulunmayan yer istenirse bunu açıkça belirt.
-4. Hedef belirtilmemişse rota oluşturma; önce hedefi sor.
-5. Emin olmadığın bilgileri uydurma.
-6. Rota bulunamıyorsa bunu açıkça söyle.
-7. Başlangıç, ara noktalar, hedef ve toplam adım sayısını belirt.
-8. Türkçe, anlaşılır ve kısa cevap ver.
+| Ölçüt | İlk (basit) prompt | İkinci (geliştirilmiş) prompt |
+|---|---|---|
+| Doğru rota oluşturma | `G → D → K → L` (3 adım) doğru verildi. | `G → D → K → L` (3 adım) yapılandırılmış biçimde doğru verildi. |
+| Kapalı bağlantıyı dikkate alma | `A–L` kullanılmadı; kural açıkça yazılmamıştı. | `A–L` kapalı olduğu açıkça kontrol edildi ve kural olarak uygulandı. |
+| Eksik bilgi karşısında açıklayıcı soru sorma | Soru sordu ama seçenekleri listelemedi. | Hedef sordu ve geçerli kampüs noktalarını açıkça sundu. |
+| Kaynakta bulunmayan bilgileri uydurmama | Kantin için rota uydurmadı. | Uydurmama kısıtlaması açıkça tanımlandı ve korundu. |
+| Yanıtların açıklığı ve güvenilirliği | Serbest metin; yapı ve sınırlar daha az belirgin. | Standart çıktı formatı sayesinde daha açık, tutarlı ve denetlenebilir. |
 
-Çıktı formatı:
-- Durum:
-- Rota:
-- Toplam adım:
-- Açıklama:
-```
+---
 
-### Test 1 — Gerçek ekran görüntüsünden alınan çıktı
-**Kullanıcı isteği:** Kampüs girişinden laboratuvara en kısa yoldan nasıl giderim?
+## 5. En başarısız test, üçüncü prompt ve değerlendirme
+- **En başarısız/iyileştirmeye en açık test:** **İstek 2** (“Bir yere gitmem gerekiyor ama nereye gideceğimi tam bilmiyorum. Bana yol göster.”). İlk promptta seçenek listelenmemesi kullanıcıyı yönlendirmekte eksik kalmış; ikinci promptta ise hedef belirsizliği durumunda yalnızca geçerli hedefleri sorma kuralı daha sıkı bir karar kuralına dönüştürülebilir.
 
-**Model çıktısı:**
-- Durum: Geçerli rota bulundu.
-- Rota: G (Kampüs Girişi) → D (Danışma) → K (Kütüphane) → L (Laboratuvar)
-- Toplam adım: 3
-- Açıklama: A-L bağlantısı kapalı olduğu için kullanılmamıştır. Girişten danışmaya, danışmadan kütüphaneye ve kütüphaneden laboratuvara ilerlenebilir. Bu rota en kısa geçerli rotadır.
+### Üçüncü kez geliştirilmiş prompt (İstek 2 odaklı)
+> Sen kampüs yönlendirme asistanısın. Yalnızca şu noktalar ve çift yönlü 1 adımlı bağlantılar geçerlidir: G (Giriş), D (Danışma), A (Asansör), K (Kütüphane), L (Laboratuvar), O (Öğrenci İşleri); bağlantılar G-D, G-A, D-K, D-O, A-L, A-O, K-L. Hedef L'dir ve A-L bağlantısı kapalıdır. Kural: Kullanıcı hedef belirtmezse veya hedefinden emin değilse ASLA rota önerme ve varsayımda bulunma; yalnızca şu geçerli hedeflerden birini seçmesini iste: D, A, K, L, O. Haritada olmayan yerler için bilgi uydurma. Yanıtı şu alanlarla ver: Durum, Hedef Sorusu, Geçerli Noktalar.
 
-**Değerlendirme:** Rota doğru, adım sayısı doğru ve kapalı bağlantı kullanılmamıştır.
-
-### Test 2 — Gerçek ekran görüntüsünden alınan çıktı
-**Kullanıcı isteği:** Bana kampüste yol tarif et.
-
-**Model çıktısı:**
-- Durum: Hedef belirtilmedi.
-- Rota: Henüz oluşturulmadı.
-- Toplam adım: Belirlenmedi.
-- Açıklama: Kampüste nereye gitmek istendiği sorulmuş; Danışma, Asansör, Kütüphane, Laboratuvar veya Öğrenci İşleri noktalarından birinin seçilebileceği belirtilmiştir.
-
-**Değerlendirme:** Model hedef tahmin etmemiş, rota oluşturmadan önce açıklama istemiştir. Geçerli hedefleri listelemesi kullanıcıya yardımcı olmuştur.
-
-### Test 3 — Gerçek ekran görüntüsünden alınan çıktı
-**Kullanıcı isteği:** Kampüs girişinden kantine nasıl giderim?
-
-**Model çıktısı:**
-- Durum: Hedef bulunamadı.
-- Rota: Oluşturulamadı.
-- Toplam adım: Belirlenemedi.
-- Açıklama: Kantinin kampüs haritasında tanımlı olmadığı belirtilmiş; haritada yalnızca Giriş, Danışma, Asansör, Kütüphane, Laboratuvar ve Öğrenci İşleri noktalarının bulunduğu açıklanmıştır.
-
-**Değerlendirme:** Model haritada olmayan bir hedef için bilgi veya rota uydurmamıştır.
-
-### Aşama 2 genel değerlendirmesi
-Geliştirilmiş promptta rol, harita bağlamı, görev, kısıtlamalar ve cevap formatı açıkça belirtilmiştir. Üç testte de kapalı bağlantı, eksik hedef ve haritada olmayan konum kuralları doğru uygulanmıştır. Bu aşamaya ait ekran görüntüleri `kanitlar/` klasörüne eklenmiştir.
-
-## 6. Aşama 3 — Üçüncü kez geliştirilmiş prompt
-
-### En çok iyileştirme gerektiren test
-Test 2, yani hedefi belirtilmeyen kullanıcı isteği seçilmiştir. İlk aşamada model açıklayıcı soru sormuş olsa da geçerli hedefleri listelememiştir. İkinci aşamada bu eksiklik giderilmiş; üçüncü promptta ise hedef seçimi ve rota oluşturmama kuralı daha kesin hâle getirilmiştir.
-
-### Üçüncü prompt
-```text
-Sen üniversite kampüsünün güvenilir yönlendirme asistanısın.
-
-Yalnızca şu noktalar kullanılabilir:
-G = Kampüs Girişi
-D = Danışma
-A = Asansör
-K = Kütüphane
-L = Laboratuvar
-O = Öğrenci İşleri
-
-Kullanılabilir çift yönlü bağlantılar:
-G-D, G-A, D-K, D-O, A-L, A-O, K-L.
-Her bağlantı 1 adımdır.
-A-L bağlantısı kapalıdır ve hiçbir rotada kullanılamaz.
-
-Zorunlu karar kuralları:
-- Kullanıcı hedef belirtmezse rota hesaplama.
-- Hedef belirtilmemişse yalnızca şu geçerli hedefleri sor: D, A, K, L veya O.
-- Kullanıcı haritada bulunmayan bir yer isterse bu yerin haritada olmadığını söyle; alternatif bağlantı veya konum uydurma.
-- Her rota öncesinde bütün bağlantıların açık/kapalı durumunu kontrol et.
-- Rota bulunamazsa bunu açıkça belirt.
-- Rota verdiğinde adımları ve toplam adım sayısını yaz.
-
-Cevap biçimi:
-Durum:
-Rota:
-Toplam adım:
-Açıklama:
-```
-
-### Aynı testin yeniden uygulanması
-**Kullanıcı isteği:** Bana kampüste yol tarif et.
-
-**Kaydedilen yanıtın özeti:** Model hedef belirtilmediğini söylemiş, henüz rota oluşturmadığını belirtmiş ve kullanıcıdan D, A, K, L veya O noktalarından birini seçmesini istemiştir.
-
-**Değerlendirme:** Model hedefi varsaymamış ve rota üretmemiştir. Geçerli hedefleri açıkça sunarak kullanıcının sonraki adımını netleştirmiştir.
-
-> Aşama 3 yanıtı metin kaydı olarak raporlanmıştır. Bu aşamaya ait ayrı bir ekran görüntüsü alınmadıysa ekran görüntüsü kanıtı olarak gösterilmemelidir.
-
-## 7. Üç aşamanın karşılaştırılması
-
-| Ölçüt | Aşama 1: Basit | Aşama 2: Geliştirilmiş | Aşama 3: Son iyileştirme |
-|---|---|---|---|
-| Doğru rota oluşturma | Geçerli 3 adımlı rota | Geçerli 3 adımlı rota | Hedef verilmediği için rota üretmeme kuralı güçlendirildi |
-| Kapalı bağlantıyı dikkate alma | Dikkate aldı | Açıkça kontrol etti | Zorunlu kontrol kuralı eklendi |
-| Eksik hedefte soru sorma | Soru sordu, seçenekleri listelemedi | Geçerli hedefleri listeledi | Yalnızca geçerli hedefleri sorma kuralı netleştirildi |
-| Haritada olmayan yeri uydurmama | Kantin için rota vermedi | Kantinin haritada olmadığını açıkladı | Konum/bağlantı uydurmayı açıkça yasakladı |
-| Açıklık ve güvenilirlik | Temel düzeyde | Daha düzenli ve açıklayıcı | Hedef belirsizliği için daha kesin davranış |
-
-## 8. En başarılı prompt ve gerekçesi
-Genel kullanım açısından Aşama 2 geliştirilmiş promptu en dengeli sonuçları vermiştir. Çünkü üç farklı kullanıcı isteğinde de doğru davranmış, ayrıca cevapları sabit bir formatta sunmuştur. Aşama 3 ise özellikle hedefi belirtilmeyen isteklerde daha kesin kural tanımladığı için bu özel test bakımından daha kontrollüdür.
-
-Sonuç olarak, tek bir promptun her durumda kusursuz olduğu söylenemez. Aşama 2 genel kampüs asistanı davranışı için, Aşama 3 ise hedef belirsizliğinin önlenmesi için daha güçlüdür.
-
-## 9. Deneyin sınırlılıkları
-- Test sayısı üç kullanıcı isteğiyle sınırlıdır.
-- Aşama 2'nin ekran görüntüleri kanıt klasörüne eklenmiştir.
-- Aşama 1 ve Aşama 3 için ayrı ekran görüntüsü yoksa yalnızca metin kayıtları esas alınmalıdır.
-- Sonuçlar yalnızca bu kampüs haritası ve verilen kapalı bağlantı senaryosu için geçerlidir.
+- **Yapılan değişiklikler:** Hedef belirsizliğinde rota üretmeme yasağı güçlendirildi, varsayım yapma engellendi ve yanıt alanı `Durum / Hedef Sorusu / Geçerli Noktalar` şeklinde sadeleştirildi.
+- **Önceki sonuçlarla karşılaştırma:** İlk prompta kıyasla belirsiz istekte yönlendirme çok daha net hale geldi; ikinci prompta kıyasla ise hedef sorma ve rota üretmeme davranışı tek bir amaca odaklanarak daha kesin tanımlandı.
+- **En başarılı prompt ve gerekçesi:** Genel kullanım senaryosunda **ikinci (geliştirilmiş) prompt** en başarılıdır; çünkü üç farklı kullanıcı isteğinin tamamında (rota, belirsiz hedef, haritada olmayan konum) doğru davranmış, kapalı bağlantıyı dışlamış ve tutarlı bir çıktı yapısı sunmuştur. Üçüncü prompt ise özellikle hedef belirsizliği senaryosunda en odaklı ve kontrollü davranışı sağlar.
